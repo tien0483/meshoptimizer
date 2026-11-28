@@ -97,9 +97,9 @@ All 5 WASM-backed modules share the same lifecycle and memory-management pattern
 
 ### 2.3 `MeshoptSimplifier` (`js/meshopt_simplifier.js`, `js/meshopt_simplifier.d.ts`)
 
-- **Flag Bitmasks**:
-  - `simplifyOptions`: `LockBorder=1`, `Sparse=2`, `ErrorAbsolute=4`, `Prune=8`, `Regularize=16`, `Permissive=32`, `RegularizeLight=64`, `PreserveFolds=128`, `ErrorClamped=256`, `_InternalDebug=1<<30`.
-  - `remeshOptions`: `Shell=1`, `Solve=2`, `Thicken=0`, `_InternalDebug=1<<30`.
+- **Flag Types & Bitmasks** (`SimplifierFlags` union, deprecated alias `Flags`, and `RemesherFlags` union):
+  - `SimplifierFlags` / `simplifyOptions`: `LockBorder=1`, `Sparse=2`, `ErrorAbsolute=4`, `Prune=8`, `Regularize=16`, `Permissive=32`, `RegularizeLight=64`, `PreserveFolds=128`, `ErrorClamped=256`, `_InternalDebug=1<<30`.
+  - `RemesherFlags` / `remeshOptions`: `Shell=1`, `Solve=2`, `Thicken=0`, `_InternalDebug=1<<30`.
 - **Functions**:
   - `compactMesh(indices)` -> mutates `indices` in-place via `meshopt_optimizeVertexFetchRemap`, returns `[remap, unique]`. Accepts `Uint32Array | Int32Array | Uint16Array | Int16Array`.
   - `generatePositionRemap(vertex_positions, vertex_positions_stride)` -> `Uint32Array` via `meshopt_generatePositionRemap`.
@@ -114,19 +114,19 @@ All 5 WASM-backed modules share the same lifecycle and memory-management pattern
 
 ### 2.4 `MeshoptClusterizer` (`js/meshopt_clusterizer.js`, `js/meshopt_clusterizer.d.ts`)
 
-- **Struct Sizes**: `MESHLET_SIZE = 16` bytes (4 x `u32`: `vertex_offset`, `triangle_offset`, `vertex_count`, `triangle_count`), `BOUNDS_SIZE = 48` bytes (first 11 `f32`s extracted into `Bounds`: `centerX/Y/Z`, `radius`, `coneApexX/Y/Z`, `coneAxisX/Y/Z`, `coneCutoff`).
+- **Exported Classes & Struct Sizes**: `Bounds` (`BOUNDS_SIZE = 48` bytes; first 11 `f32`s extracted: `centerX/Y/Z`, `radius`, `coneApexX/Y/Z`, `coneAxisX/Y/Z`, `coneCutoff`), `MeshletBuffers` (`{ meshlets: Uint32Array, vertices: Uint32Array, triangles: Uint8Array, meshletCount: number }`, `MESHLET_SIZE = 16` bytes = 4 × `u32`), and `Meshlet` (`{ vertices: Uint32Array, triangles: Uint8Array }`).
 - **Functions**:
   - `buildMeshlets(indices, vertex_positions, vertex_positions_stride, max_vertices, max_triangles, cone_weight?)`: asserts `max_vertices in [3..256]`, `max_triangles in [1..512]`. Calls `meshopt_buildMeshletsFlex(..., min_triangles=max_triangles, max_triangles, cone_weight||0, 0.0)`, then runs `meshopt_optimizeMeshlet` on every generated meshlet!
   - `buildMeshletsFlex(..., min_triangles, max_triangles, cone_weight?, split_factor?)`: asserts `min_triangles >= 1 && max_triangles <= 512 && min_triangles <= max_triangles`, runs `meshopt_optimizeMeshlet` per meshlet.
   - `buildMeshletsSpatial(..., min_triangles, max_triangles, fill_weight?)`: calls `meshopt_buildMeshletsSpatial` + `meshopt_optimizeMeshlet` per meshlet.
-  - `extractMeshlet(buffers, index)`: returns `{ vertices: Uint32Array.subarray(...), triangles: Uint8Array.subarray(...) }` (zero-copy views into `buffers`).
+  - `extractMeshlet(buffers: MeshletBuffers, index: number): Meshlet`: returns `{ vertices: Uint32Array.subarray(...), triangles: Uint8Array.subarray(...) }` (zero-copy views into `buffers`).
   - `computeClusterBounds(indices, vertex_positions, vertex_positions_stride)`: asserts `indices.length / 3 <= 512`, returns `Bounds`.
-  - `computeMeshletBounds(buffers, vertex_positions, vertex_positions_stride)`: returns `Bounds[]`.
+  - `computeMeshletBounds(buffers: MeshletBuffers, vertex_positions, vertex_positions_stride)`: returns `Bounds[]`.
   - `computeSphereBounds(positions, positions_stride, radii?, radii_stride?)`: returns `Bounds`.
 
 ### 2.5 `MeshoptTangents` (`js/meshopt_tangents.js`, `js/meshopt_tangents.d.ts`)
 
-- `tangentOptions`: `Compatible = 1`, `ZeroFallback = 2`.
+- `TangentsFlags` / `tangentOptions`: `'Compatible' = 1`, `'ZeroFallback' = 2`.
 - `generateTangents(indices, vertex_positions, vertex_positions_stride, vertex_normals, vertex_normals_stride, vertex_uvs, vertex_uvs_stride, flags?)`:
   - `indices` may be `null` (unindexed, requires `vertex_count % 3 == 0`). Returns `Float32Array` of `index_count * 4` floats (`xyz` tangent + `w` orientation sign).
 - `generateNormals(indices, vertex_positions, vertex_positions_stride, crease_angle, smoothing?)`:
@@ -157,10 +157,10 @@ All 5 WASM-backed modules share the same lifecycle and memory-management pattern
 
 ---
 
-## 4. JS Test Suite Inventory (`js/*.test.js`) — 52 Tests
+## 4. JS Test Suite Inventory (`js/*.test.js`) — 57 Tests
 
-- **`js/meshopt_decoder.test.js` (16 tests)**:
-  `decodeVertexBuffer`, `decodeVertexBuffer_More`, `decodeVertexBuffer_Mode2`, `decodeVertexBufferV1`, `decodeVertexBufferV1_Custom`, `decodeVertexBufferV1_Deltas`, `decodeVertexBufferV1_BitXorRotate`, `decodeIndexBuffer16`, `decodeIndexBuffer32`, `decodeIndexBufferV1`, `decodeIndexBufferV1_More`, `decodeIndexBufferV1_3Edges`, `decodeIndexSequence`, `decodeFilterOct8`, `decodeFilterOct12`, `decodeFilterQuat12`, `decodeFilterExp`, `decodeFilterColor8`, `decodeFilterColor12`, `decodeGltfBuffer`, `decodeGltfBufferAsync` (note: 21 keys in `tests` object; all run synchronously except `decodeGltfBufferAsync` which chains `.then`).
+- **`js/meshopt_decoder.test.js` (21 tests)**:
+  `decodeVertexBuffer`, `decodeVertexBuffer_More`, `decodeVertexBuffer_Mode2`, `decodeVertexBufferV1`, `decodeVertexBufferV1_Custom`, `decodeVertexBufferV1_Deltas`, `decodeVertexBufferV1_BitXorRotate`, `decodeIndexBuffer16`, `decodeIndexBuffer32`, `decodeIndexBufferV1`, `decodeIndexBufferV1_More`, `decodeIndexBufferV1_3Edges`, `decodeIndexSequence`, `decodeFilterOct8`, `decodeFilterOct12`, `decodeFilterQuat12`, `decodeFilterExp`, `decodeFilterColor8`, `decodeFilterColor12`, `decodeGltfBuffer`, `decodeGltfBufferAsync` (all run synchronously except `decodeGltfBufferAsync` which chains `.then`).
 - **`js/meshopt_encoder.test.js` (19 tests)**:
   `reorderMesh`, `reorderPoints`, `roundtripVertexBuffer` (asserts `0xa1`), `roundtripVertexBufferV1`, `roundtripIndexBuffer`, `roundtripIndexBuffer16`, `roundtripIndexSequence`, `roundtripIndexSequence16`, `encodeFilterOct8`, `encodeFilterOct12`, `encodeFilterQuat12`, `encodeFilterExp`, `encodeFilterExpMode` (`SharedComponent`), `encodeFilterExpClamp` (`Clamped`), `encodeFilterColor8`, `encodeFilterColor12`, `encodeGltfBuffer` (`TRIANGLES`, asserts `0xe1`), `encodeGltfBufferAttribute` (`ATTRIBUTES`, asserts `0xa0`), `encodeGltfBufferAttributeV1` (`ATTRIBUTES`, version=1, asserts `0xa1`).
 - **`js/meshopt_simplifier.test.js` (10 tests)**:
@@ -266,7 +266,7 @@ All 5 WASM-backed modules share the same lifecycle and memory-management pattern
 
 ## 7. Rust Port Verification Checklist
 
-1. **Exact Test Vector Parity**: Port all 96 C++ test cases from `demo/tests.cpp` and the 52 JS test vectors from `js/*.test.js` (note: `js/meshopt_encoder.test.js` and `js/meshopt_decoder.test.js` share the same core byte vectors as `demo/tests.cpp`, plus JS-specific `encodeGltfBuffer` / `decodeGltfBuffer` dispatch tests).
+1. **Exact Test Vector Parity**: Port all 96 C++ test cases from `demo/tests.cpp` and the 57 JS test vectors from `js/*.test.js` (note: `js/meshopt_encoder.test.js` and `js/meshopt_decoder.test.js` share the same core byte vectors as `demo/tests.cpp`, plus JS-specific `encodeGltfBuffer` / `decodeGltfBuffer` dispatch tests).
 2. **Error Code & Rejection Parity**: Verify `-1` (bad header/version), `-2` (truncated/underflow), and `-3` (trailing bytes) on all prefix/suffix truncations and `+1` byte appends.
 3. **Reference JS Divergence Guard**: Do **not** use `js/meshopt_decoder_reference.js` as an oracle for Channel 2 XOR-rotate (`rot != 0`) or v0 index streams (`0xe0`, `0xd0`); validate against C++ `src/vertexcodec.cpp` and `src/indexcodec.cpp`.
 4. **Property/Fuzz Tests**: Port the 3 libFuzzer harnesses (`codecfuzz`, `simplifyfuzz`, `clusterfuzz`) as `cargo fuzz` or `proptest` targets, asserting exact roundtrip, cyclic-rotation equivalence for meshlets, and no panics/OOB on arbitrary byte slices.

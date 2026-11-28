@@ -205,12 +205,20 @@ For multi-stream vertex buffers, use `meshopt_optimizeVertexFetchRemap` followed
 
 ### 5.2 Statistics Analyzers
 
+Exact C result structs (`src/meshoptimizer.h:640–688`):
+- `struct meshopt_VertexCacheStatistics { unsigned int vertices_transformed; unsigned int warps_executed; float acmr; float atvr; };`
+- `struct meshopt_VertexFetchStatistics { unsigned int bytes_fetched; float overfetch; };`
+- `struct meshopt_OverdrawStatistics { unsigned int pixels_covered; unsigned int pixels_shaded; float overdraw; };`
+- `struct meshopt_CoverageStatistics { float coverage[3]; float extent; };`
+
 | Analyzer | File & Lines | Model & Output Struct |
 |---|---|---|
 | `meshopt_analyzeVertexCache` | `src/meshoptimizer.h:653`, `src/indexanalyzer.cpp:7–73` | Simulates a FIFO cache of `cache_size` (`>= 3`) via `cache_timestamps[vertex_count]`. Flushes cache and increments `warps_executed` when `primgroup_size` triangles are reached or adding a triangle's misses exceeds `warp_size`. Returns `meshopt_VertexCacheStatistics { vertices_transformed, warps_executed, acmr, atvr }`. |
-| `meshopt_analyzeVertexFetch` | `src/meshoptimizer.h:666`, `src/indexanalyzer.cpp:75–125` | Simulates a direct-mapped 128 KB cache (`kCacheSize = 128 * 1024`) with 64-byte cache lines (`kCacheLine = 64`, 2048 lines, storing `tag + 1`). Counts `bytes_fetched` in 64-byte increments and computes `overfetch = bytes_fetched / (unique_vertex_count * vertex_size)`. |
+| `meshopt_analyzeVertexFetch` | `src/meshoptimizer.h:666`, `src/indexanalyzer.cpp:75–125` | Simulates a direct-mapped 128 KB cache (`kCacheSize = 128 * 1024`) with 64-byte cache lines (`kCacheLine = 64`, 2048 lines, storing `tag + 1`). Counts `bytes_fetched` in 64-byte increments and computes `overfetch = bytes_fetched / (unique_vertex_count * vertex_size)`, returning `meshopt_VertexFetchStatistics { bytes_fetched, overfetch }`. |
 | `meshopt_analyzeOverdraw` | `src/meshoptimizer.h:682`, `src/rasterizer.cpp:217–253` | Rasterizes across all 3 orthographic axes into `OverdrawBuffer` (`256x256x2`). Sums `pixels_covered` (`overdraw > 0`) and `pixels_shaded` (`overdraw`), returning `meshopt_OverdrawStatistics { pixels_covered, pixels_shaded, overdraw = pixels_shaded / pixels_covered }`. |
 | `meshopt_analyzeCoverage` | `src/meshoptimizer.h:696`, `src/rasterizer.cpp:255–289` | Rasterizes across all 3 axes; counts pixels where `(overdraw[y][x][0] \| overdraw[y][x][1]) > 0`. Returns `meshopt_CoverageStatistics { coverage[3], extent }`. |
+
+Seam interaction note: `meshopt_generateProvokingIndexBuffer` should run *after* `meshopt_optimizeVertexCache` (so triangles are already cache-ordered), and *before* `meshopt_opacityMapMeasure`/`meshopt_opacityMapRasterize` because rotating triangle corners (`abc -> bca` or `cab`) changes the UV corner ordering expected by OMM "bird" traversal.
 
 ---
 
