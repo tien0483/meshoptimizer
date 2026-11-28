@@ -174,7 +174,7 @@ All 5 WASM-backed modules share the same lifecycle and memory-management pattern
 
 ## 5. C++ Unit Test Suite (`demo/tests.cpp` & `demo/main.cpp`)
 
-`demo/main.cpp` invokes `runTests()` when `argc == 1` or after `process(argv[i])`. `demo/tests.cpp` defines `#undef NDEBUG` and executes **96 test calls** across **10 functional groups** in `runTests()`:
+`demo/main.cpp` invokes `runTests()` when `argc == 1` or after `process(argv[i])`. `demo/tests.cpp` defines `#undef NDEBUG` and executes **117 test call sites (129 test executions)** across **8 functional subsections** in `runTests()`:
 
 ### 5.1 Index Buffer Codec (13 tests)
 - `decodeIndexV0`, `decodeIndexV1`, `decodeIndexV1More`, `decodeIndexV1ThreeEdges`, `decodeIndex16`: exact byte-vector decode verification for v0 (`0xe0`), v1 (`0xe1`), restarts (`0 1 2`), `last` deltas (`0x0d`/`0x0e`), 3-edge `codeaux` reuse, and 16-bit output.
@@ -193,7 +193,7 @@ All 5 WASM-backed modules share the same lifecycle and memory-management pattern
 - `decodeIndexSequenceRejectExtraBytes`, `decodeIndexSequenceRejectMalformedHeaders`, `decodeIndexSequenceRejectInvalidVersion`: must return `< 0`.
 - `encodeIndexSequenceEmpty`: 0 indices roundtrip with `NULL`.
 
-### 5.3 Vertex Buffer Codec (6 fixed-version + 12 x 2 versions = 30 test calls)
+### 5.3 Vertex Buffer Codec (6 fixed-version + 12 x 2 versions + `decodeVersion` = 31 executions)
 - Fixed-version vector tests: `decodeVertexV0`, `decodeVertexV0More`, `decodeVertexV0Mode2`, `decodeVertexV1`, `decodeVertexV1Custom` (hand-crafted v1 exercising all control/channel features), `decodeVertexV1Deltas`.
 - Version-parameterized (`version = 0, 1` via `meshopt_encodeVertexVersion`):
   - `decodeVertexMemorySafe`, `encodeVertexMemorySafe`: 0..exact_size sweeps.
@@ -206,7 +206,7 @@ All 5 WASM-backed modules share the same lifecycle and memory-management pattern
 - Decode-only vectors (tested at both `count=4` SIMD-aligned and `count=3` tail-unaligned): `decodeFilterOct8`, `decodeFilterOct12`, `decodeFilterQuat12`, `decodeFilterExp`.
 - Encode + roundtrip vectors: `encodeFilterOct8`, `encodeFilterOct12`, `encodeFilterQuat12`, `encodeFilterExp` (`Separate`, `SharedVector`, `SharedComponent`), `encodeFilterExpZero` (`0.f`, `-0.f`, `1.1754944e-38f`, `-1.1754944e-38f`), `encodeFilterExpOverflow` (`bits=24` mantissa rounding clamp for `0.99999994f`, `-0.99999994f`, `255.99998f`, `1.f`), `encodeFilterExpZeroShared`, `encodeFilterExpAlias` (in-place aliasing `input == output`), `encodeFilterExpClamp` (`Clamped`), `encodeFilterColor8` (verifies grayscale `r==g==b`), `encodeFilterColor12` (verifies grayscale `r==g==b`).
 
-### 5.5 Bounds, Meshlets, and Cluster Partitioning (12 tests)
+### 5.5 Bounds, Meshlets, and Cluster Partitioning (13 tests)
 - `clusterBoundsDegenerate`: 0 triangles, topology-degenerate `{0,0,0}`, position-degenerate `{0,0,0}x3` -> zero sphere; opposite-winding pair -> `cone_axis=0`, `cone_cutoff=1`, `cone_cutoff_s8=127`, valid sphere.
 - `sphereBounds`: tetrahedron with/without radii (`radius=3` enveloping).
 - `extractMeshlet`: `indices={0,7,15,1039,7,15}` (10-bit hash collision between 15 and 1039), invariant `vertices[triangles[i]] == indices[i]`.
@@ -224,7 +224,7 @@ All 5 WASM-backed modules share the same lifecycle and memory-management pattern
 - Seams & Debug: `simplifySeam`, `simplifySeamFake`, `simplifySeamAttr`, `simplifyDebug` (`1<<30` tags output indices with `9u << 28`).
 - Prune, Update, Folds: `simplifyPrune`, `simplifyPruneCleanup`, `simplifyPruneFunc`, `simplifyUpdate`, `simplifyUpdateLocked(0)`, `simplifyUpdateLocked(Sparse)`, `simplifyFolds` (`PreserveFolds`).
 
-### 5.8 Index/Vertex Helpers, Quantization, Meshlet Codec, OMM, Tangents/Normals (18 tests)
+### 5.8 Index/Vertex Helpers, Quantization, Meshlet Codec, OMM, Tangents/Normals (19 tests)
 - Mesh helpers: `filterTriangles` (`filterIndexBuffer` & `filterIndexBufferMulti`), `adjacency`, `tessellation`, `provoking` (`generateProvokingIndexBuffer`, `res == 6`).
 - Quantization: `quantizeFloat` (bits `23,16,8,4,1,0`, `+-Inf`, `NaN`), `quantizeHalf` (normal, overflow `65535`, large `65000`, small `0.125`, very small `1e-4`, underflow `1e-5`, exp under/overflow, `+-Inf`, `NaN`), `dequantizeHalf` (including `-0.f` preservation on `0x80ff`), `computePositionExponent` (16 test cases verifying 24-bit signed anchor bounds under both round-half tie-breaks and `max_bits` range).
 - Meshlet codec: `encodeMeshletBound`, `decodeMeshletSafety` (4 combinations of 2/4-byte vertices x 3/4-byte triangles with end-of-buffer alignment, prefix/suffix truncation sweeps, and `decodeMeshlet` == `decodeMeshletRaw`), `decodeMeshletBasic`, `decodeMeshletTypical`.
@@ -266,7 +266,7 @@ All 5 WASM-backed modules share the same lifecycle and memory-management pattern
 
 ## 7. Rust Port Verification Checklist
 
-1. **Exact Test Vector Parity**: Port all 96 C++ test cases from `demo/tests.cpp` and the 57 JS test vectors from `js/*.test.js` (note: `js/meshopt_encoder.test.js` and `js/meshopt_decoder.test.js` share the same core byte vectors as `demo/tests.cpp`, plus JS-specific `encodeGltfBuffer` / `decodeGltfBuffer` dispatch tests).
+1. **Exact Test Vector Parity**: Port all 117 C++ test call sites (129 executions) from `demo/tests.cpp` and the 57 JS test vectors from `js/*.test.js` (note: `js/meshopt_encoder.test.js` and `js/meshopt_decoder.test.js` share the same core byte vectors as `demo/tests.cpp`, plus JS-specific `encodeGltfBuffer` / `decodeGltfBuffer` dispatch tests).
 2. **Error Code & Rejection Parity**: Verify `-1` (bad header/version), `-2` (truncated/underflow), and `-3` (trailing bytes) on all prefix/suffix truncations and `+1` byte appends.
 3. **Reference JS Divergence Guard**: Do **not** use `js/meshopt_decoder_reference.js` as an oracle for Channel 2 XOR-rotate (`rot != 0`) or v0 index streams (`0xe0`, `0xd0`); validate against C++ `src/vertexcodec.cpp` and `src/indexcodec.cpp`.
 4. **Property/Fuzz Tests**: Port the 3 libFuzzer harnesses (`codecfuzz`, `simplifyfuzz`, `clusterfuzz`) as `cargo fuzz` or `proptest` targets, asserting exact roundtrip, cyclic-rotation equivalence for meshlets, and no panics/OOB on arbitrary byte slices.

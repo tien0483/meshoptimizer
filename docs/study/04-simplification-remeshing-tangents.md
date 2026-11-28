@@ -1,11 +1,11 @@
 # Meshoptimizer Simplification, Remeshing, Opacity Micromaps, and Tangent/Normal Generation
 
 Source files studied (read-only):
-- [src/simplifier.cpp](file:///C:/Users/ADMIN/.agent/worktrees/67b6d/meshoptimizer/src/simplifier.cpp)
-- [src/remesher.cpp](file:///C:/Users/ADMIN/.agent/worktrees/67b6d/meshoptimizer/src/remesher.cpp)
-- [src/opacitymap.cpp](file:///C:/Users/ADMIN/.agent/worktrees/67b6d/meshoptimizer/src/opacitymap.cpp)
-- [src/tangentspace.cpp](file:///C:/Users/ADMIN/.agent/worktrees/67b6d/meshoptimizer/src/tangentspace.cpp)
-- [src/meshoptimizer.h](file:///C:/Users/ADMIN/.agent/worktrees/67b6d/meshoptimizer/src/meshoptimizer.h)
+- [src/simplifier.cpp](../../src/simplifier.cpp)
+- [src/remesher.cpp](../../src/remesher.cpp)
+- [src/opacitymap.cpp](../../src/opacitymap.cpp)
+- [src/tangentspace.cpp](../../src/tangentspace.cpp)
+- [src/meshoptimizer.h](../../src/meshoptimizer.h)
 
 ---
 

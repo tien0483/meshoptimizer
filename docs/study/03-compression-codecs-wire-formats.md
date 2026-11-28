@@ -1,11 +1,11 @@
 # Meshoptimizer Compression Codecs: Wire Formats, Filters, SIMD Invariants, and Contracts
 
 Source files studied (read-only):
-- [src/vertexcodec.cpp](file:///C:/Users/ADMIN/.agent/worktrees/67b6d/meshoptimizer/src/vertexcodec.cpp)
-- [src/vertexfilter.cpp](file:///C:/Users/ADMIN/.agent/worktrees/67b6d/meshoptimizer/src/vertexfilter.cpp)
-- [src/indexcodec.cpp](file:///C:/Users/ADMIN/.agent/worktrees/67b6d/meshoptimizer/src/indexcodec.cpp)
-- [src/meshletcodec.cpp](file:///C:/Users/ADMIN/.agent/worktrees/67b6d/meshoptimizer/src/meshletcodec.cpp)
-- [src/meshoptimizer.h](file:///C:/Users/ADMIN/.agent/worktrees/67b6d/meshoptimizer/src/meshoptimizer.h)
+- [src/vertexcodec.cpp](../../src/vertexcodec.cpp)
+- [src/vertexfilter.cpp](../../src/vertexfilter.cpp)
+- [src/indexcodec.cpp](../../src/indexcodec.cpp)
+- [src/meshletcodec.cpp](../../src/meshletcodec.cpp)
+- [src/meshoptimizer.h](../../src/meshoptimizer.h)
 
 All multi-byte integers in encoded streams and in-memory vertex/index/meshlet elements are **little-endian**.
 

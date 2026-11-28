@@ -1,6 +1,6 @@
 # Master Rust Crate Architecture Blueprint (`meshoptimizer` v1.3)
 
-> **Provenance & Scope**: Synthesized from verified study specifications [01](01-core-abi-allocator-quantization.md)–[07](07-js-wasm-and-test-vectors.md), cross-checked against `src/meshoptimizer.h` (`MESHOPTIMIZER_VERSION = 1030`, 88 `MESHOPTIMIZER_API`/`MESHOPTIMIZER_EXPERIMENTAL` functions, 7 structs, 1 enum, 16 enum constants, 2 inline quantization functions, `meshopt_Allocator`, `meshopt_IndexAdapter`), `demo/clusterlod.h` (13 `clod*` symbols), `gltf/gltfpack.cpp` (54 CLI flags), `js/*.d.ts` (all 5 JS/WASM modules), `demo/tests.cpp` (96 test calls), and `js/*.test.js` (57 tests).
+> **Provenance & Scope**: Synthesized from verified study specifications [01](01-core-abi-allocator-quantization.md)–[07](07-js-wasm-and-test-vectors.md), cross-checked against `src/meshoptimizer.h` (`MESHOPTIMIZER_VERSION = 1030`, 88 `MESHOPTIMIZER_API`/`MESHOPTIMIZER_EXPERIMENTAL` functions, 7 structs, 1 enum, 16 enum constants, 2 inline quantization functions, `meshopt_Allocator`, `meshopt_IndexAdapter`), `demo/clusterlod.h` (13 `clod*` symbols), `gltf/gltfpack.cpp` (54 CLI flags), `js/*.d.ts` (all 5 JS/WASM modules), `demo/tests.cpp` (117 call sites / 129 test executions), and `js/*.test.js` (57 tests).
 
 ---
 
@@ -17,11 +17,11 @@ meshopt-workspace/
 │   │   └── src/
 │   │       ├── lib.rs          # Crate root, feature gates, re-exports, Error enum
 │   │       ├── index.rs        # Sealed Index trait (u16/u32), IndexSlice, IndexMutGuard
-│   │       ├── stream.rs       # VertexStream<'a>, PositionSlice<'a>, AttributeSlice<'a>
-│   │       ├── scratch.rs      # Scratch trait, BumpScratch, AtomicBlockPool<64>
+│   │       ├── stream.rs       # VertexStream<'a>, PositionView<'a>, AttributeView<'a>
+│   │       ├── scratch.rs      # Scratch trait, VecScratch, BumpScratch, AtomicBlockPool<64>
 │   │       ├── quant.rs        # quantize_half, dequantize_half, quantize_float, quantize_unorm/snorm, compute_position_exponent
 │   │       ├── hash.rs         # MurmurHash2/Teschner/Murmur64B open-addressed quadratic hash table
-│   │       ├── remap.rs        # generate_vertex_remap*, remap_vertex/index_buffer, filter_index_buffer*, shadow*, position_remap
+│   │       ├── remap.rs        # generate_vertex_remap*, remap_vertex/index_buffer, filter_index_buffer*, shadow*, generate_position_remap
 │   │       ├── topology.rs     # adjacency, tessellation, provoking index buffers
 │   │       ├── vcache.rs       # Forsyth LRU (vcache / vcache_strip) + Tipsify FIFO + CSR TriangleAdjacency
 │   │       ├── overdraw.rs     # Hard/soft cluster boundaries + 11-bit counting sort
@@ -45,7 +45,7 @@ meshopt-workspace/
 │   ├── meshopt-ffi/            # Optional cdylib/staticlib exposing exact C ABI (88 MESHOPTIMIZER_API symbols)
 │   ├── meshopt-wasm/           # Optional WASM bindings matching js/*.d.ts (Decoder/Encoder/Simplifier/Clusterizer/Tangents)
 │   └── gltfpack/               # Optional CLI binary crate (54 flags, glTF/GLB/OBJ/3DGS PLY, KTX2/WebP features)
-└── tests/                      # Cross-validation harness (96 C++ test vectors + 57 JS vectors + cargo-fuzz targets)
+└── tests/                      # Cross-validation harness (129 C++ test executions + 57 JS vectors + cargo-fuzz targets)
 ```
 
 ### 1.2 Feature Flags (`crates/meshopt/Cargo.toml`)
@@ -56,7 +56,7 @@ meshopt-workspace/
 | `std` | Yes (implies `alloc`) | `std` | Enables `f32` math intrinsics (`sqrt`, `cos`, `log2`, `floor`, `ceil`), thread-local `AtomicBlockPool`, and `std::error::Error`. |
 | `libm` | No | `libm` crate | Enables float math (`frexpf`, `ldexpf`, `sqrtf`, `cosf`, `log2f`, `floorf`, `ceilf`) in `#![no_std]` builds without `std`. |
 | `clusterlod` | Yes (requires `alloc`) | — | Exposes `clusterlod` module (`clodConfig`, `clodBuild`, `clodBuildHierarchy`, etc.). |
-| `experimental` | Yes | — | Exposes `generate_normals`, `remesh`, `SimplifyFlags::PRESERVE_FOLDS` / `ERROR_CLAMPED`, and `ScratchPool` cache. |
+| `experimental` | Yes | — | Exposes `generate_normals`, `remesh`, `SimplifyOptions::PRESERVE_FOLDS` / `ERROR_CLAMPED`, and `AtomicBlockPool` cache. |
 | `simd` | Yes | `core::arch` / `portable_simd` | Enables SSE4.1/SSSE3/AVX2/NEON/WASM128 paths for `codec::vertex`, `codec::meshlet`, `codec::filter`, `cluster::bvh`. |
 
 **Pure `#![no_std]` without `alloc` profile**: Disabling `default-features` leaves `quant`, `codec::vertex::decode_vertex_buffer*`, `codec::index::decode_index_*`, `codec::meshlet::decode_meshlet*`, `codec::filter::decode_filter_*`, `omm::opacity_map_{entry_size,rasterize}`, and `cluster::extract_meshlet_indices` fully functional using only caller-provided slices and fixed stack buffers (`[u8; 8192]` for vertex blocks, `[u32; 32]` for index FIFOs).
@@ -120,7 +120,7 @@ pub trait Index: sealed::Sealed + Copy + Default + 'static {
   - Read-only `IndexSlice<'a>` borrows `&'a [u32]` for `u32` or widens `u16` into a scratch `[u32]` buffer.
   - Read/write `IndexMutGuard<'a, T>` borrows `&'a mut [u32]` for `u32`, or allocates a scratch `u32` buffer (pre-populated if in-place) and narrows back into `&'a mut [T]` on `finish()`/`Drop` (matching `~meshopt_IndexAdapter` LIFO order).
 - **Meshlet decode types**: Separate `MeshletVertex: u16 | u32` (`vertex_size` 2 or 4) and `MeshletTriangle: [u8; 3] | u32` (`triangle_size` 3 or 4) traits enforcing alignment and valid widths at compile time.
-- **Overflow guard for `generate_provoking_index_buffer`**: Matches `src/meshoptimizer.h:1421` by checking `vertex_count + index_count / 3 <= T::MAX + 1` before narrowing.
+- **Overflow guard for `generate_provoking_index_buffer`**: Matches `src/meshoptimizer.h:1421` by checking in `usize` that `bound == 0 || bound - 1 <= T::MAX as usize` (where `bound = vertex_count + index_count / 3`) before narrowing.
 
 ### 2.2 Vertex Streams & Attribute Views (`VertexStream` / `VertexData`)
 
@@ -138,6 +138,15 @@ pub struct VertexStream<'a> {
 pub struct PositionView<'a> {
     bytes: &'a [u8],
     stride: usize,
+    vertex_count: usize,
+}
+
+/// Safe descriptor for strided float[attribute_count] views (attribute_count <= 32, stride <= 256, % 4 == 0).
+#[derive(Clone, Copy)]
+pub struct AttributeView<'a> {
+    bytes: &'a [u8],
+    stride: usize,
+    attribute_count: usize,
     vertex_count: usize,
 }
 ```
@@ -164,8 +173,8 @@ pub trait Scratch {
 }
 ```
 
-1. **Default ergonomic entry points (`std` / `alloc`)**: Functions like `simplify(...)` create a lightweight local `VecScratch` (or thread-local `AtomicBlockPool` when configured) internally, so callers pay zero API boilerplate.
-2. **Zero-allocation reuse (`*_with_scratch`)**: Hot loops (e.g., `clusterlod::build`, `gltfpack` per-primitive loop, game-engine asset cookers) pass `&mut pool` (`ArenaScratch` / `AtomicBlockPool<64>`), mirroring `meshopt_setAllocatorCache(block_count, block_size)`:
+1. **Default ergonomic entry points (`std` / `alloc`)**: Functions like `simplify(...)` create a lightweight local `VecScratch` (or thread-local `AtomicBlockPool<64>` when configured) internally, so callers pay zero API boilerplate.
+2. **Zero-allocation reuse (`*_with_scratch`)**: Hot loops (e.g., `clusterlod::build`, `gltfpack` per-primitive loop, game-engine asset cookers) pass `&mut scratch` (`BumpScratch` or `AtomicBlockPool<64>`), mirroring `meshopt_setAllocatorCache(block_count, block_size)`:
    - **`AtomicBlockPool<const MAX_BLOCKS: usize = 64>`**: Cache-line padded (`#[repr(align(128))]`) `AtomicU64` free-block bitmask + contiguous backing allocation, feeding per-thread 16-byte-aligned bump pointers with single-bit affinity (`local.block_mask`) and overflow fallback to the global allocator—safe in Rust without exposing raw function pointers.
 3. **Overflow & Zero-Byte Safety**: Byte-size computation uses `len.checked_mul(size_of::<T>())` returning `Error::AllocationOverflow` (mirroring C++ `size_t(-1)` saturation), and zero-length slices avoid UB on null pointers.
 4. **Thread-Safe Codec Versioning**: `EncodeVertexOptions { level: u8, version: VertexVersion }` (`level in 0..=3` public, `0..=9` internal; `version in {V0, V1}`) and `EncodeIndexOptions { version: IndexVersion }` eliminate the non-thread-safe globals `meshopt_encodeVertexVersion` and `meshopt_encodeIndexVersion`. Only `meshopt-ffi` retains `AtomicI32` globals to match the C ABI.
@@ -244,8 +253,8 @@ pub trait Scratch {
 
 | Tier | Scope | Verification Standard | Notes & Known Divergences |
 |---|---|---|---|
-| **Tier 1: Bit-Exact** | `codec::vertex`, `codec::index`, `codec::meshlet`, `decode_filter_exp`, `encode_filter_*`, `quant::*`, `remap::*`, `vfetch`, `vcache`, `overdraw`, `stripify`, `analyze_vertex_*`, `extract_meshlet_indices` | **0-byte diff** against C++ (`src/*.cpp`) across all 96 `demo/tests.cpp` vectors & roundtrips | SIMD paths in `vertexcodec.cpp` and `meshletcodec.cpp` are bit-exact with scalar; `decodeFilterExp` is bit-exact across scalar/SSE2/NEON/WASM. |
-| **Tier 2: Bounded ULP / Geometry** | `decode_filter_{oct,quat,color}` (SIMD vs scalar), `simplify*`, `remesh`, `omm`, `tangent`, `cluster`, `partition`, `spatial`, `clusterlod` | Match C++ scalar reference within documented tolerances (`< 1e-3f` for normals/tangents, `<= target_error` / exact index equality with `-ffp-contract=off`) | **Causes of 1-ULP variance**: (a) SSE2 `_mm_rsqrt_ps`/`_mm_rcp_ps` & NEON `vrsqrteq`/`vrecpeq` estimates in `vertexfilter.cpp`; (b) `_mm_cvtps_epi32` (round-half-even) vs C++ scalar `int(x + 0.5f)` (half-away-from-zero); (c) C++ compiler FMA contraction vs Rust non-contracted `a * b + c`; (d) `libm` vs OS `math.h` in `sqrtf`/`cosf`/`log2f`/`floorf`/`ceilf`. |
+| **Tier 1: Bit-Exact** | `codec::vertex`, `codec::index`, `codec::meshlet`, `decode_filter_exp`, `encode_filter_color`, `quant::{quantize_half,dequantize_half,quantize_float,quantize_unorm,quantize_snorm}`, `remap::*`, `vfetch`, `vcache`, `overdraw`, `stripify`, `analyze_vertex_*`, `extract_meshlet_indices` | **0-byte diff** against C++ (`src/*.cpp`) across all `demo/tests.cpp` codec/quant vectors & roundtrips | SIMD paths in `vertexcodec.cpp` and `meshletcodec.cpp` are bit-exact with scalar; `decodeFilterExp` is bit-exact across scalar/SSE2/NEON/WASM. |
+| **Tier 2: Bounded ULP / Geometry** | `decode_filter_{oct,quat,color}`, `encode_filter_{oct,quat,exp}`, `compute_position_exponent`, `simplify*`, `remesh`, `omm`, `tangent`, `cluster`, `partition`, `spatial`, `clusterlod` | Match C++ scalar reference within documented tolerances (`< 1e-3f` for normals/tangents, `<= target_error` / exact index equality with `-ffp-contract=off`) | **Causes of 1-ULP variance**: (a) SSE2 `_mm_rsqrt_ps`/`_mm_rcp_ps` & NEON `vrsqrteq`/`vrecpeq` estimates in `vertexfilter.cpp`; (b) `_mm_cvtps_epi32` (round-half-even) vs C++ scalar `int(x + 0.5f)` (half-away-from-zero); (c) C++ compiler FMA contraction vs Rust non-contracted `a * b + c`; (d) `libm` vs OS `math.h` in `sqrtf`/`frexpf`/`ldexpf`/`cosf`/`log2f`/`floorf`/`ceilf`. |
 | **Tier 3: Excluded Reference Bugs** | `js/meshopt_decoder_reference.js` | **Do NOT use as oracle** for Vertex Channel 2 (`rot != 0`) or v0 index streams (`0xe0`/`0xd0`) | `meshopt_decoder_reference.js:171` uses right-rotate instead of left-rotate; lines 292 & 424 reject v0 streams; lines 297–298 ignore `target.byteOffset`; lacks `-1/-2/-3` bounds checks. |
 
 ### 4.2 Codec Error-Code & Bounds Verification Matrix
@@ -259,17 +268,19 @@ pub trait Scratch {
 
 ### 4.3 Test & Fuzzing Port Checklist (`demo/tests.cpp` + `js/*.test.js` + `tools/*fuzz.cpp`)
 
-1. **Codec Vectors (51 C++ calls + JS `encodeGltfBuffer`/`decodeGltfBuffer`)**:
+`demo/tests.cpp` (`runTests()`) has **117 call sites** and **129 total test executions** (the 12 parameterized vertex tests run for both `version = 0` and `version = 1`):
+
+1. **Codec Vectors (56 C++ executions + JS `encodeGltfBuffer`/`decodeGltfBuffer`)**:
    - Index buffer (13): `decodeIndexV0`, `decodeIndexV1`, `decodeIndexV1More`, `decodeIndexV1ThreeEdges`, `decodeIndex16`, `encodeIndexMemorySafe`, `decodeIndexMemorySafe`, `decodeIndexRejectExtraBytes`, `decodeIndexRejectMalformedHeaders`, `decodeIndexRejectInvalidVersion`, `decodeIndexMalformedVByte`, `roundtripIndexTricky`, `encodeIndexEmpty`.
    - Index sequence (8): `decodeIndexSequence`, `decodeIndexSequence16`, `encodeIndexSequenceMemorySafe`, `decodeIndexSequenceMemorySafe`, `decodeIndexSequenceRejectExtraBytes`, `decodeIndexSequenceRejectMalformedHeaders`, `decodeIndexSequenceRejectInvalidVersion`, `encodeIndexSequenceEmpty`.
-   - Vertex buffer (30): `decodeVertexV0{,More,Mode2}`, `decodeVertexV1{,Custom,Deltas}`, version `0/1` sweeps of `{decode,encode}VertexMemorySafe`, `decodeVertexReject{ExtraBytes,MalformedHeaders}`, `decodeVertexBitGroups`, `decodeVertexBitGroupSentinels`, `decodeVertexBitGroupSentinelCount`, `decodeVertexDeltas`, `decodeVertexBitXor`, `decodeVertexLarge`, `decodeVertexSmall`, `encodeVertexEmpty`, `decodeVersion`.
+   - Vertex buffer (31 executions across 19 call sites): `decodeVertexV0{,More,Mode2}`, `decodeVertexV1{,Custom,Deltas}`, version `0/1` sweeps of `{decode,encode}VertexMemorySafe`, `decodeVertexReject{ExtraBytes,MalformedHeaders}`, `decodeVertexBitGroups`, `decodeVertexBitGroupSentinels`, `decodeVertexBitGroupSentinelCount`, `decodeVertexDeltas`, `decodeVertexBitXor`, `decodeVertexLarge`, `decodeVertexSmall`, `encodeVertexEmpty`, plus `decodeVersion`.
    - Meshlet codec (4): `encodeMeshletBound`, `decodeMeshletSafety` (all 4 `{2,4} x {3,4}` layouts + `Raw` parity), `decodeMeshletBasic`, `decodeMeshletTypical`.
-2. **Filter & Quantization Vectors (19 C++ calls)**:
+2. **Filter & Quantization Vectors (19 C++ executions)**:
    - Filters (15, tested at both `count = 4` and tail-unaligned `count = 3`): `decodeFilter{Oct8,Oct12,Quat12,Exp}`, `encodeFilter{Oct8,Oct12,Quat12,Exp,ExpZero,ExpOverflow,ExpZeroShared,ExpAlias,ExpClamp,Color8,Color12}`.
    - Quantization (4): `quantizeFloat`, `quantizeHalf`, `dequantizeHalf`, `computePositionExponent` (16 anchor/range cases).
-3. **Geometry, Clusterizer, OMM, Simplifier, & Helpers (49 C++ calls)**:
-   - Bounds/Meshlets/Partition (12): `clusterBoundsDegenerate`, `sphereBounds`, `extractMeshlet` (10-bit hash collision), `meshlets{Empty,Dense,Sparse,Flex,Max,Spatial,SpatialDeep}`, `partition{Basic,Spatial,SpatialMerge}`.
-   - Indexing/Allocator/Optimizers (7): `remapCustom`, `customAllocator{,Cache}`, `emptyMesh`, `filterTriangles`, `adjacency`, `tessellation`, `provoking`.
+3. **Geometry, Clusterizer, OMM, Simplifier, & Helpers (54 C++ executions)**:
+   - Bounds/Meshlets/Partition (13): `clusterBoundsDegenerate`, `sphereBounds`, `extractMeshlet` (10-bit hash collision), `meshlets{Empty,Dense,Sparse,Flex,Max,Spatial,SpatialDeep}`, `partition{Basic,Spatial,SpatialMerge}`.
+   - Indexing/Allocator/Optimizers (8): `remapCustom`, `customAllocator{,Cache}`, `emptyMesh`, `filterTriangles`, `adjacency`, `tessellation`, `provoking`.
    - Simplifier (26): `simplify`, `simplify{Stuck,SloppyStuck,SloppyLocks,PointsStuck,Flip,Scale,Degenerate,LockBorder}`, `simplifyAttr(false/true)`, `simplifyLockFlags{,Seam}`, `simplify{Sparse,ErrorAbsolute,Seam,SeamFake,SeamAttr,Debug}`, `simplifyPrune{,Cleanup,Func}`, `simplifyUpdate`, `simplifyUpdateLocked(0/Sparse)`, `simplifyFolds`.
    - OMM & Tangents/Normals (7): `opacityMap{,Rasterize0,Special}`, `tangentsBasic`, `tangentDegenerate`, `normalsBasic`, `normalsDegenerate`.
 4. **JS Wrapper & Reference Parity (57 JS tests)** + **`clusterlod` (`demo/nanite.cpp`)**:
