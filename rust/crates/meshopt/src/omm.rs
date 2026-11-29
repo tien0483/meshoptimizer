@@ -467,10 +467,10 @@ pub fn opacity_map_rasterize(
     };
 
     let texture_area = ((texture_width as i32) as f32) * ((texture_height as i32) as f32);
-    let uvarea = abs_f32(
-        (uv1[0] - uv0[0]) * (uv2[1] - uv0[1]) - (uv2[0] - uv0[0]) * (uv1[1] - uv0[1]),
-    ) * 0.5
-        * texture_area;
+    let uvarea =
+        abs_f32((uv1[0] - uv0[0]) * (uv2[1] - uv0[1]) - (uv2[0] - uv0[0]) * (uv1[1] - uv0[1]))
+            * 0.5
+            * texture_area;
     let uvedge = sqrt_f32(uvarea) / (1u32 << level) as f32;
 
     let edgeres = ((uvedge * 0.75) as i32).clamp(0, 7);
@@ -530,12 +530,7 @@ fn hash_triangle_omm(tri: &TriangleOmm) -> u32 {
 }
 
 #[cfg(feature = "alloc")]
-fn hash_lookup<FHash, FEq>(
-    table: &mut [u32],
-    key: u32,
-    hash_fn: FHash,
-    eq_fn: FEq,
-) -> usize
+fn hash_lookup<FHash, FEq>(table: &mut [u32], key: u32, hash_fn: FHash, eq_fn: FEq) -> usize
 where
     FHash: Fn(u32) -> u32,
     FEq: Fn(u32, u32) -> bool,
@@ -726,8 +721,7 @@ pub fn opacity_map_compact(
     if states != 2 && states != 4 {
         return Err(Error::InvalidInput("states must be 2 or 4"));
     }
-    if levels.len() < omm_count || offsets.len() < omm_count || omm_indices.len() < triangle_count
-    {
+    if levels.len() < omm_count || offsets.len() < omm_count || omm_indices.len() < triangle_count {
         return Err(Error::BufferTooSmall);
     }
 
@@ -770,7 +764,14 @@ pub fn opacity_map_compact(
         let bucket = hash_lookup(
             &mut table,
             next as u32,
-            |idx| hash_omm_entry(data, offsets[idx as usize] as usize, levels[idx as usize], states),
+            |idx| {
+                hash_omm_entry(
+                    data,
+                    offsets[idx as usize] as usize,
+                    levels[idx as usize],
+                    states,
+                )
+            },
             |lhs, rhs| {
                 let l = lhs as usize;
                 let r = rhs as usize;

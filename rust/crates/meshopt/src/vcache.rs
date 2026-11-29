@@ -20,9 +20,7 @@ const VERTEX_SCORE_TABLE: VertexScoreTable = VertexScoreTable {
         0.0, 0.779, 0.791, 0.789, 0.981, 0.843, 0.726, 0.847, 0.882, 0.867, 0.799, 0.642, 0.613,
         0.600, 0.568, 0.372, 0.234,
     ],
-    live: [
-        0.0, 0.995, 0.713, 0.450, 0.404, 0.059, 0.005, 0.147, 0.006,
-    ],
+    live: [0.0, 0.995, 0.713, 0.450, 0.404, 0.059, 0.005, 0.147, 0.006],
 };
 
 // Tuned to minimize the encoded index buffer size.
@@ -31,9 +29,7 @@ const VERTEX_SCORE_TABLE_STRIP: VertexScoreTable = VertexScoreTable {
         0.0, 1.000, 1.000, 1.000, 0.453, 0.561, 0.490, 0.459, 0.179, 0.526, 0.000, 0.227, 0.184,
         0.490, 0.112, 0.050, 0.131,
     ],
-    live: [
-        0.0, 0.956, 0.786, 0.577, 0.558, 0.618, 0.549, 0.499, 0.489,
-    ],
+    live: [0.0, 0.956, 0.786, 0.577, 0.558, 0.618, 0.549, 0.499, 0.489],
 };
 
 struct TriangleAdjacency {
@@ -121,7 +117,9 @@ fn optimize_vertex_cache_table_u32(
         return Ok(());
     }
     if vertex_count == 0 {
-        return Err(Error::InvalidInput("vertex_count must be > 0 for non-empty mesh"));
+        return Err(Error::InvalidInput(
+            "vertex_count must be > 0 for non-empty mesh",
+        ));
     }
 
     let cache_size = 16usize;
@@ -316,7 +314,9 @@ fn optimize_vertex_cache_fifo_u32(
         return Ok(());
     }
     if vertex_count == 0 {
-        return Err(Error::InvalidInput("vertex_count must be > 0 for non-empty mesh"));
+        return Err(Error::InvalidInput(
+            "vertex_count must be > 0 for non-empty mesh",
+        ));
     }
 
     let face_count = index_count / 3;
@@ -463,7 +463,12 @@ pub fn optimize_vertex_cache_strip<T: Index>(
     indices: &[T],
     vertex_count: usize,
 ) -> Result<(), Error> {
-    run_table_out_of_place(destination, indices, vertex_count, &VERTEX_SCORE_TABLE_STRIP)
+    run_table_out_of_place(
+        destination,
+        indices,
+        vertex_count,
+        &VERTEX_SCORE_TABLE_STRIP,
+    )
 }
 
 /// In-place version of [`optimize_vertex_cache_strip`].

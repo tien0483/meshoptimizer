@@ -80,7 +80,9 @@ fn stripify_u32(
         return Ok(0);
     }
     if vertex_count == 0 {
-        return Err(Error::InvalidInput("vertex_count must be > 0 for non-empty mesh"));
+        return Err(Error::InvalidInput(
+            "vertex_count must be > 0 for non-empty mesh",
+        ));
     }
 
     let mut valence = vec![0u8; vertex_count];
@@ -306,7 +308,12 @@ pub fn stripify<T: Index>(
     let mut scratch_dst = BumpScratch::new();
     let src = IndexSlice::new(indices, &mut scratch_src)?;
     let mut dst = IndexMutGuard::new(destination, false, &mut scratch_dst)?;
-    let len = stripify_u32(dst.as_mut_slice(), src.as_slice(), vertex_count, restart_index)?;
+    let len = stripify_u32(
+        dst.as_mut_slice(),
+        src.as_slice(),
+        vertex_count,
+        restart_index,
+    )?;
     dst.finish();
     Ok(len)
 }

@@ -17,7 +17,9 @@ fn validate_vertex_buffer(
         .checked_mul(vertex_size)
         .ok_or(Error::AllocationOverflow)?;
     if buf_len < total {
-        return Err(Error::InvalidInput("vertex buffer shorter than vertex_count * vertex_size"));
+        return Err(Error::InvalidInput(
+            "vertex buffer shorter than vertex_count * vertex_size",
+        ));
     }
     Ok(total)
 }

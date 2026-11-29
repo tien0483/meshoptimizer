@@ -135,8 +135,16 @@ fn vcache_forsyth_and_tipsify_acmr_atvr() {
         lru_stats.acmr,
         base_stats.acmr
     );
-    assert!(lru_stats.acmr < 0.75, "Forsyth ACMR {} too high", lru_stats.acmr);
-    assert!(lru_stats.atvr < 1.5, "Forsyth ATVR {} too high", lru_stats.atvr);
+    assert!(
+        lru_stats.acmr < 0.75,
+        "Forsyth ACMR {} too high",
+        lru_stats.acmr
+    );
+    assert!(
+        lru_stats.atvr < 1.5,
+        "Forsyth ATVR {} too high",
+        lru_stats.atvr
+    );
 
     // Forsyth in-place matches out-of-place
     let mut lru_in_place = indices.clone();
@@ -165,7 +173,11 @@ fn vcache_forsyth_and_tipsify_acmr_atvr() {
         fifo_stats.acmr,
         base_stats.acmr
     );
-    assert!(fifo_stats.acmr < 0.85, "Tipsify ACMR {} too high", fifo_stats.acmr);
+    assert!(
+        fifo_stats.acmr < 0.85,
+        "Tipsify ACMR {} too high",
+        fifo_stats.acmr
+    );
 
     let mut fifo_in_place = indices.clone();
     vcache::optimize_vertex_cache_fifo_in_place(&mut fifo_in_place, vertex_count, 16).unwrap();
@@ -250,7 +262,8 @@ fn vfetch_remap_and_in_place() {
     // 2. optimize_vertex_fetch (out-of-place)
     let mut dst_bytes = vec![0u8; unique * 12];
     let mut indices = orig_indices;
-    let unique2 = vfetch::optimize_vertex_fetch(&mut dst_bytes, &mut indices, vbytes, 6, 12).unwrap();
+    let unique2 =
+        vfetch::optimize_vertex_fetch(&mut dst_bytes, &mut indices, vbytes, 6, 12).unwrap();
     assert_eq!(unique2, 5);
     assert_eq!(indices, [0, 1, 2, 3, 1, 4]);
     let dst_verts: &[[f32; 3]] = bytemuck::cast_slice(&dst_bytes);
@@ -263,13 +276,9 @@ fn vfetch_remap_and_in_place() {
     // 3. optimize_vertex_fetch_in_place
     let mut inplace_bytes = vbytes.to_vec();
     let mut inplace_indices = orig_indices;
-    let unique3 = vfetch::optimize_vertex_fetch_in_place(
-        &mut inplace_indices,
-        &mut inplace_bytes,
-        6,
-        12,
-    )
-    .unwrap();
+    let unique3 =
+        vfetch::optimize_vertex_fetch_in_place(&mut inplace_indices, &mut inplace_bytes, 6, 12)
+            .unwrap();
     assert_eq!(unique3, 5);
     assert_eq!(inplace_indices, indices);
     assert_eq!(&inplace_bytes[..unique * 12], &dst_bytes[..]);
@@ -296,7 +305,12 @@ fn stripify_unstripify_bounds_and_roundtrip() {
     let mut strip = vec![0u32; sbound];
     let slen = stripify::stripify(&mut strip, &vcache_indices, vertex_count, u32::MAX).unwrap();
     assert!(slen <= sbound);
-    assert!(slen < vcache_indices.len(), "strip length {} should be < {}", slen, vcache_indices.len());
+    assert!(
+        slen < vcache_indices.len(),
+        "strip length {} should be < {}",
+        slen,
+        vcache_indices.len()
+    );
 
     let ubound = stripify::unstripify_bound(slen);
     let mut roundtrip = vec![0u32; ubound];
@@ -351,6 +365,10 @@ fn analyze_overdraw_and_coverage_rasterizer() {
 
     let cov = analyze::analyze_coverage(&indices, pos_view).unwrap();
     // From Z axis (index 2), unit square covers ~1.0 of viewport; from X and Y (thickness 1 in Z, 1 in X/Y), also ~1.0
-    assert!(cov.coverage[2] > 0.95, "Z coverage {} too low", cov.coverage[2]);
+    assert!(
+        cov.coverage[2] > 0.95,
+        "Z coverage {} too low",
+        cov.coverage[2]
+    );
     assert!((cov.extent - 1.0).abs() < 1e-4);
 }

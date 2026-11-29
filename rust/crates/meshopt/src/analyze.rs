@@ -414,7 +414,12 @@ fn transform_triangles(
     Ok(extent)
 }
 
-fn rasterize_triangles(buffer: &mut OverdrawBuffer, triangles: &[f32], index_count: usize, axis: usize) {
+fn rasterize_triangles(
+    buffer: &mut OverdrawBuffer,
+    triangles: &[f32],
+    index_count: usize,
+    axis: usize,
+) {
     let mut i = 0usize;
     while i < index_count {
         let vn0 = &triangles[3 * i..3 * i + 3];

@@ -323,7 +323,9 @@ fn optimize_overdraw_u32(
         return Ok(());
     }
     if vertex_count == 0 {
-        return Err(Error::InvalidInput("vertex_count must be > 0 for non-empty mesh"));
+        return Err(Error::InvalidInput(
+            "vertex_count must be > 0 for non-empty mesh",
+        ));
     }
 
     for &idx in indices {

@@ -613,8 +613,8 @@ fn accumulate_tangents<T: Index>(
             let dp2l = dp2[0] * dp2[0] + dp2[1] * dp2[1] + dp2[2] * dp2[2];
             let dpl = sqrt_f32(dp1l * dp2l);
 
-            let cosa =
-                (dp1[0] * dp2[0] + dp1[1] * dp2[1] + dp1[2] * dp2[2]) * if dpl == 0.0 { 0.0 } else { 1.0 / dpl };
+            let cosa = (dp1[0] * dp2[0] + dp1[1] * dp2[1] + dp1[2] * dp2[2])
+                * if dpl == 0.0 { 0.0 } else { 1.0 / dpl };
             let angle = optacos(cosa);
 
             let mut w = angle * if sl == 0.0 { 0.0 } else { 1.0 / sl };
@@ -666,8 +666,8 @@ fn accumulate_normals<T: Index>(
             let dp2l = dp2[0] * dp2[0] + dp2[1] * dp2[1] + dp2[2] * dp2[2];
             let dpl = sqrt_f32(dp1l * dp2l);
 
-            let cosa =
-                (dp1[0] * dp2[0] + dp1[1] * dp2[1] + dp1[2] * dp2[2]) * if dpl == 0.0 { 0.0 } else { 1.0 / dpl };
+            let cosa = (dp1[0] * dp2[0] + dp1[1] * dp2[1] + dp1[2] * dp2[2])
+                * if dpl == 0.0 { 0.0 } else { 1.0 / dpl };
             let angle = optacos(cosa);
             let w = angle * dpl;
 
@@ -741,10 +741,7 @@ fn smooth_normals(
 }
 
 #[allow(clippy::manual_is_multiple_of)]
-fn validate_indices<T: Index>(
-    indices: Option<&[T]>,
-    vertex_count: usize,
-) -> Result<usize, Error> {
+fn validate_indices<T: Index>(indices: Option<&[T]>, vertex_count: usize) -> Result<usize, Error> {
     let index_count = match indices {
         Some(idx) => {
             for &v in idx {
@@ -926,9 +923,7 @@ pub fn generate_normals<T: Index>(
     let index_count = validate_indices(indices, vertex_count)?;
 
     if !(0.0..=core::f32::consts::PI).contains(&crease_angle) {
-        return Err(Error::InvalidInput(
-            "crease_angle must be in 0..=PI",
-        ));
+        return Err(Error::InvalidInput("crease_angle must be in 0..=PI"));
     }
     if smoothing < 0.0 || smoothing.is_nan() {
         return Err(Error::InvalidInput("smoothing must be >= 0"));

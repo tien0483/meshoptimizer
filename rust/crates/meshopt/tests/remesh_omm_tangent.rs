@@ -2,9 +2,7 @@
 //! `tangentsBasic`, `tangentDegenerate`, `normalsBasic`, `normalsDegenerate`)
 //! plus voxel remesher (`Shell` / `Solve`, resolution `[4..=256]`) and `-0.0` hash equivalence.
 
-use meshopt::{
-    omm, quant, remesh, tangent, Error, PositionView,
-};
+use meshopt::{omm, quant, remesh, tangent, Error, PositionView};
 
 #[test]
 fn opacity_map() {
@@ -255,9 +253,16 @@ fn opacity_map_special_index(level: i32, states: i32, value: u8) -> i32 {
     let mut offsets = [0u32];
     let mut omm_indices = [0i32];
 
-    let compact_count =
-        omm::opacity_map_compact(&mut data, &mut levels, &mut offsets, 1, &mut omm_indices, 1, states)
-            .unwrap();
+    let compact_count = omm::opacity_map_compact(
+        &mut data,
+        &mut levels,
+        &mut offsets,
+        1,
+        &mut omm_indices,
+        1,
+        states,
+    )
+    .unwrap();
     assert_eq!(compact_count, 0);
     omm_indices[0]
 }
@@ -291,12 +296,66 @@ struct TangentVertex {
 #[test]
 fn tangents_basic() {
     let vertices = [
-        TangentVertex { px: 0.0, py: 0.0, pz: 0.0, nx: -0.28, ny: 0.0, nz: 0.96, tx: 0.0, ty: 0.0 },
-        TangentVertex { px: 1.0, py: 0.0, pz: 0.0, nx: 0.28, ny: 0.0, nz: 0.96, tx: 1.0, ty: 0.0 },
-        TangentVertex { px: 1.0, py: 1.0, pz: 0.0, nx: 0.28, ny: 0.0, nz: 0.96, tx: 1.0, ty: 1.0 },
-        TangentVertex { px: 0.0, py: 0.0, pz: 0.0, nx: -0.28, ny: 0.0, nz: 0.96, tx: 0.0, ty: 0.0 },
-        TangentVertex { px: 1.0, py: 1.0, pz: 0.0, nx: 0.28, ny: 0.0, nz: 0.96, tx: 1.0, ty: 1.0 },
-        TangentVertex { px: 0.0, py: 1.0, pz: 0.0, nx: -0.28, ny: 0.0, nz: 0.96, tx: 0.0, ty: 1.0 },
+        TangentVertex {
+            px: 0.0,
+            py: 0.0,
+            pz: 0.0,
+            nx: -0.28,
+            ny: 0.0,
+            nz: 0.96,
+            tx: 0.0,
+            ty: 0.0,
+        },
+        TangentVertex {
+            px: 1.0,
+            py: 0.0,
+            pz: 0.0,
+            nx: 0.28,
+            ny: 0.0,
+            nz: 0.96,
+            tx: 1.0,
+            ty: 0.0,
+        },
+        TangentVertex {
+            px: 1.0,
+            py: 1.0,
+            pz: 0.0,
+            nx: 0.28,
+            ny: 0.0,
+            nz: 0.96,
+            tx: 1.0,
+            ty: 1.0,
+        },
+        TangentVertex {
+            px: 0.0,
+            py: 0.0,
+            pz: 0.0,
+            nx: -0.28,
+            ny: 0.0,
+            nz: 0.96,
+            tx: 0.0,
+            ty: 0.0,
+        },
+        TangentVertex {
+            px: 1.0,
+            py: 1.0,
+            pz: 0.0,
+            nx: 0.28,
+            ny: 0.0,
+            nz: 0.96,
+            tx: 1.0,
+            ty: 1.0,
+        },
+        TangentVertex {
+            px: 0.0,
+            py: 1.0,
+            pz: 0.0,
+            nx: -0.28,
+            ny: 0.0,
+            nz: 0.96,
+            tx: 0.0,
+            ty: 1.0,
+        },
     ];
 
     let bytes: &[u8] = bytemuck::cast_slice(&vertices);
@@ -340,12 +399,66 @@ fn tangents_basic() {
 #[test]
 fn tangent_degenerate() {
     let vertices = [
-        TangentVertex { px: 0.0, py: 0.0, pz: 0.0, nx: 0.0, ny: 0.0, nz: 1.0, tx: 0.0, ty: 0.0 },
-        TangentVertex { px: 1.0, py: 1.0, pz: 0.0, nx: 0.0, ny: 0.0, nz: 1.0, tx: 1.0, ty: 1.0 },
-        TangentVertex { px: 2.0, py: 2.0, pz: 0.0, nx: 0.0, ny: 0.0, nz: 1.0, tx: 2.0, ty: 2.0 },
-        TangentVertex { px: -1.0, py: -2.0, pz: 1.0, nx: 0.0, ny: 0.0, nz: 1.0, tx: 0.0, ty: -2.0 },
-        TangentVertex { px: 0.0, py: 1.0, pz: 1.0, nx: 0.0, ny: 0.0, nz: 1.0, tx: 1.0, ty: 0.0 },
-        TangentVertex { px: -1.0, py: 0.0, pz: 0.0, nx: 0.0, ny: 0.0, nz: 1.0, tx: 1.0, ty: 0.0 },
+        TangentVertex {
+            px: 0.0,
+            py: 0.0,
+            pz: 0.0,
+            nx: 0.0,
+            ny: 0.0,
+            nz: 1.0,
+            tx: 0.0,
+            ty: 0.0,
+        },
+        TangentVertex {
+            px: 1.0,
+            py: 1.0,
+            pz: 0.0,
+            nx: 0.0,
+            ny: 0.0,
+            nz: 1.0,
+            tx: 1.0,
+            ty: 1.0,
+        },
+        TangentVertex {
+            px: 2.0,
+            py: 2.0,
+            pz: 0.0,
+            nx: 0.0,
+            ny: 0.0,
+            nz: 1.0,
+            tx: 2.0,
+            ty: 2.0,
+        },
+        TangentVertex {
+            px: -1.0,
+            py: -2.0,
+            pz: 1.0,
+            nx: 0.0,
+            ny: 0.0,
+            nz: 1.0,
+            tx: 0.0,
+            ty: -2.0,
+        },
+        TangentVertex {
+            px: 0.0,
+            py: 1.0,
+            pz: 1.0,
+            nx: 0.0,
+            ny: 0.0,
+            nz: 1.0,
+            tx: 1.0,
+            ty: 0.0,
+        },
+        TangentVertex {
+            px: -1.0,
+            py: 0.0,
+            pz: 0.0,
+            nx: 0.0,
+            ny: 0.0,
+            nz: 1.0,
+            tx: 1.0,
+            ty: 0.0,
+        },
     ];
 
     let indices: [u32; 12] = [0, 3, 1, 0, 1, 2, 1, 4, 2, 2, 5, 0];
@@ -434,12 +547,66 @@ fn tangent_zero_fallback_and_neg_zero_hash() {
     // -0.0f hash equivalence: unindexed quad where shared diagonal vertices use -0.0 vs +0.0
     let nz = -0.0f32;
     let vertices = [
-        TangentVertex { px: 0.0, py: nz, pz: 0.0, nx: -0.28, ny: nz, nz: 0.96, tx: 0.0, ty: nz },
-        TangentVertex { px: 1.0, py: 0.0, pz: 0.0, nx: 0.28, ny: 0.0, nz: 0.96, tx: 1.0, ty: 0.0 },
-        TangentVertex { px: 1.0, py: 1.0, pz: 0.0, nx: 0.28, ny: 0.0, nz: 0.96, tx: 1.0, ty: 1.0 },
-        TangentVertex { px: nz, py: 0.0, pz: nz, nx: -0.28, ny: 0.0, nz: 0.96, tx: nz, ty: 0.0 },
-        TangentVertex { px: 1.0, py: 1.0, pz: nz, nx: 0.28, ny: nz, nz: 0.96, tx: 1.0, ty: 1.0 },
-        TangentVertex { px: 0.0, py: 1.0, pz: 0.0, nx: -0.28, ny: 0.0, nz: 0.96, tx: 0.0, ty: 1.0 },
+        TangentVertex {
+            px: 0.0,
+            py: nz,
+            pz: 0.0,
+            nx: -0.28,
+            ny: nz,
+            nz: 0.96,
+            tx: 0.0,
+            ty: nz,
+        },
+        TangentVertex {
+            px: 1.0,
+            py: 0.0,
+            pz: 0.0,
+            nx: 0.28,
+            ny: 0.0,
+            nz: 0.96,
+            tx: 1.0,
+            ty: 0.0,
+        },
+        TangentVertex {
+            px: 1.0,
+            py: 1.0,
+            pz: 0.0,
+            nx: 0.28,
+            ny: 0.0,
+            nz: 0.96,
+            tx: 1.0,
+            ty: 1.0,
+        },
+        TangentVertex {
+            px: nz,
+            py: 0.0,
+            pz: nz,
+            nx: -0.28,
+            ny: 0.0,
+            nz: 0.96,
+            tx: nz,
+            ty: 0.0,
+        },
+        TangentVertex {
+            px: 1.0,
+            py: 1.0,
+            pz: nz,
+            nx: 0.28,
+            ny: nz,
+            nz: 0.96,
+            tx: 1.0,
+            ty: 1.0,
+        },
+        TangentVertex {
+            px: 0.0,
+            py: 1.0,
+            pz: 0.0,
+            nx: -0.28,
+            ny: 0.0,
+            nz: 0.96,
+            tx: 0.0,
+            ty: 1.0,
+        },
     ];
     let bytes: &[u8] = bytemuck::cast_slice(&vertices);
     let stride = core::mem::size_of::<TangentVertex>();
@@ -561,11 +728,13 @@ fn normals_degenerate() {
     )
     .unwrap();
     for c in 0..9 {
-        let len = (smoothed[c * 3].powi(2)
-            + smoothed[c * 3 + 1].powi(2)
-            + smoothed[c * 3 + 2].powi(2))
-        .sqrt();
-        assert!((len - 1.0).abs() < 1e-4, "smoothed normal {c} not unit: {len}");
+        let len =
+            (smoothed[c * 3].powi(2) + smoothed[c * 3 + 1].powi(2) + smoothed[c * 3 + 2].powi(2))
+                .sqrt();
+        assert!(
+            (len - 1.0).abs() < 1e-4,
+            "smoothed normal {c} not unit: {len}"
+        );
     }
 }
 
@@ -618,7 +787,8 @@ fn remesh_cube_shell_and_solve() {
             assert!(bound > 0);
 
             let mut dst = vec![0.0f32; bound * 9];
-            let count = remesh::remesh(Some(&mut dst), bound, &indices, pos_view, res, opts).unwrap();
+            let count =
+                remesh::remesh(Some(&mut dst), bound, &indices, pos_view, res, opts).unwrap();
             assert!(count > 0 && count <= bound);
 
             for &v in &dst[..count * 9] {

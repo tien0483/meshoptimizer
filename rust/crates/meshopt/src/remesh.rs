@@ -52,30 +52,150 @@ struct Case {
 }
 
 const BASE_CASES: [Case; 24] = [
-    Case { code: 0x00, altmode: 0, triangles: [0; 5], alternate: [0; 5] },
-    Case { code: 0x01, altmode: 0, triangles: [0; 5], alternate: [0; 5] },
-    Case { code: 0x03, altmode: 0, triangles: [0; 5], alternate: [0; 5] },
-    Case { code: 0x06, altmode: 0, triangles: [0; 5], alternate: [0; 5] },
-    Case { code: 0x07, altmode: 0, triangles: [0x120, 0, 0, 0, 0], alternate: [0; 5] },
-    Case { code: 0x0f, altmode: 2, triangles: [0x130, 0x032, 0, 0, 0], alternate: [0x321, 0x120, 0, 0, 0] },
-    Case { code: 0x16, altmode: 1, triangles: [0x124, 0x142, 0, 0, 0], alternate: [0; 5] },
-    Case { code: 0x17, altmode: 0, triangles: [0x124, 0, 0, 0, 0], alternate: [0; 5] },
-    Case { code: 0x18, altmode: 0, triangles: [0; 5], alternate: [0; 5] },
-    Case { code: 0x19, altmode: 1, triangles: [0x043, 0x403, 0, 0, 0], alternate: [0; 5] },
-    Case { code: 0x1b, altmode: 1, triangles: [0x134, 0x430, 0, 0, 0], alternate: [0x410, 0x013, 0, 0, 0] },
-    Case { code: 0x1d, altmode: 1, triangles: [0x243, 0x340, 0, 0, 0], alternate: [0x320, 0x024, 0, 0, 0] },
-    Case { code: 0x1e, altmode: 1, triangles: [0x142, 0x432, 0x341, 0, 0], alternate: [0x132, 0, 0, 0, 0] },
-    Case { code: 0x1f, altmode: 2, triangles: [0x412, 0x213, 0, 0, 0], alternate: [0x134, 0x432, 0, 0, 0] },
-    Case { code: 0x3c, altmode: 1, triangles: [0x345, 0x324, 0x543, 0x423, 0], alternate: [0; 5] },
-    Case { code: 0x3d, altmode: 1, triangles: [0x253, 0x524, 0x350, 0, 0], alternate: [0x240, 0x504, 0x320, 0, 0] },
-    Case { code: 0x3f, altmode: 2, triangles: [0x325, 0x524, 0, 0, 0], alternate: [0x243, 0x345, 0, 0, 0] },
-    Case { code: 0x69, altmode: 1, triangles: [0x035, 0x560, 0x306, 0x536, 0], alternate: [0; 5] },
-    Case { code: 0x6b, altmode: 1, triangles: [0x063, 0x605, 0x365, 0, 0], alternate: [0x305, 0, 0, 0, 0] },
-    Case { code: 0x6f, altmode: 1, triangles: [0x365, 0x560, 0, 0, 0], alternate: [0x530, 0x036, 0, 0, 0] },
-    Case { code: 0x7e, altmode: 0, triangles: [0x142, 0x536, 0, 0, 0], alternate: [0; 5] },
-    Case { code: 0x7f, altmode: 0, triangles: [0x365, 0, 0, 0, 0], alternate: [0; 5] },
-    Case { code: 0xf0, altmode: 2, triangles: [0x547, 0x746, 0, 0, 0], alternate: [0x465, 0x567, 0, 0, 0] },
-    Case { code: 0xff, altmode: 0, triangles: [0; 5], alternate: [0; 5] },
+    Case {
+        code: 0x00,
+        altmode: 0,
+        triangles: [0; 5],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x01,
+        altmode: 0,
+        triangles: [0; 5],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x03,
+        altmode: 0,
+        triangles: [0; 5],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x06,
+        altmode: 0,
+        triangles: [0; 5],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x07,
+        altmode: 0,
+        triangles: [0x120, 0, 0, 0, 0],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x0f,
+        altmode: 2,
+        triangles: [0x130, 0x032, 0, 0, 0],
+        alternate: [0x321, 0x120, 0, 0, 0],
+    },
+    Case {
+        code: 0x16,
+        altmode: 1,
+        triangles: [0x124, 0x142, 0, 0, 0],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x17,
+        altmode: 0,
+        triangles: [0x124, 0, 0, 0, 0],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x18,
+        altmode: 0,
+        triangles: [0; 5],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x19,
+        altmode: 1,
+        triangles: [0x043, 0x403, 0, 0, 0],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x1b,
+        altmode: 1,
+        triangles: [0x134, 0x430, 0, 0, 0],
+        alternate: [0x410, 0x013, 0, 0, 0],
+    },
+    Case {
+        code: 0x1d,
+        altmode: 1,
+        triangles: [0x243, 0x340, 0, 0, 0],
+        alternate: [0x320, 0x024, 0, 0, 0],
+    },
+    Case {
+        code: 0x1e,
+        altmode: 1,
+        triangles: [0x142, 0x432, 0x341, 0, 0],
+        alternate: [0x132, 0, 0, 0, 0],
+    },
+    Case {
+        code: 0x1f,
+        altmode: 2,
+        triangles: [0x412, 0x213, 0, 0, 0],
+        alternate: [0x134, 0x432, 0, 0, 0],
+    },
+    Case {
+        code: 0x3c,
+        altmode: 1,
+        triangles: [0x345, 0x324, 0x543, 0x423, 0],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x3d,
+        altmode: 1,
+        triangles: [0x253, 0x524, 0x350, 0, 0],
+        alternate: [0x240, 0x504, 0x320, 0, 0],
+    },
+    Case {
+        code: 0x3f,
+        altmode: 2,
+        triangles: [0x325, 0x524, 0, 0, 0],
+        alternate: [0x243, 0x345, 0, 0, 0],
+    },
+    Case {
+        code: 0x69,
+        altmode: 1,
+        triangles: [0x035, 0x560, 0x306, 0x536, 0],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x6b,
+        altmode: 1,
+        triangles: [0x063, 0x605, 0x365, 0, 0],
+        alternate: [0x305, 0, 0, 0, 0],
+    },
+    Case {
+        code: 0x6f,
+        altmode: 1,
+        triangles: [0x365, 0x560, 0, 0, 0],
+        alternate: [0x530, 0x036, 0, 0, 0],
+    },
+    Case {
+        code: 0x7e,
+        altmode: 0,
+        triangles: [0x142, 0x536, 0, 0, 0],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0x7f,
+        altmode: 0,
+        triangles: [0x365, 0, 0, 0, 0],
+        alternate: [0; 5],
+    },
+    Case {
+        code: 0xf0,
+        altmode: 2,
+        triangles: [0x547, 0x746, 0, 0, 0],
+        alternate: [0x465, 0x567, 0, 0, 0],
+    },
+    Case {
+        code: 0xff,
+        altmode: 0,
+        triangles: [0; 5],
+        alternate: [0; 5],
+    },
 ];
 
 struct RemeshTables {
@@ -97,7 +217,11 @@ const fn build_remesh_tables() -> RemeshTables {
         let c = &BASE_CASES[i];
         let code = c.code as usize;
         triangle_table[code][0] = c.triangles;
-        triangle_table[code][1] = if c.altmode != 0 { c.alternate } else { c.triangles };
+        triangle_table[code][1] = if c.altmode != 0 {
+            c.alternate
+        } else {
+            c.triangles
+        };
         triangle_alt[code] = c.altmode;
         filled[code] = 1;
         i += 1;
@@ -357,7 +481,11 @@ fn voxelize<T: Index>(
         let sx = va[0] - offset[0];
         let sy = va[1] - offset[1];
         let sz = va[2] - offset[2];
-        let sr = if samples > 1 { 1.0 / samples as f32 } else { 1.0 };
+        let sr = if samples > 1 {
+            1.0 / samples as f32
+        } else {
+            1.0
+        };
         let weight = area / ((samples + 1) * (samples + 2)) as f32;
 
         for u in 0..=samples {
@@ -681,7 +809,10 @@ fn polygonize(
     for z in 0..(resolution - 1) {
         for y in 0..(resolution - 1) {
             let row = y + resolution * z;
-            if (rowmap[row] & rowmap[row + 1] & rowmap[row + resolution] & rowmap[row + resolution + 1])
+            if (rowmap[row]
+                & rowmap[row + 1]
+                & rowmap[row + resolution]
+                & rowmap[row + resolution + 1])
                 == u32::MAX
             {
                 continue;
