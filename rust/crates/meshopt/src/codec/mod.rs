@@ -7,6 +7,18 @@ pub mod index;
 pub mod meshlet;
 pub mod vertex;
 
+/// Header byte prefix for vertex buffer streams (`0xa0 | version`).
+pub const VERTEX_HEADER: u8 = 0xa0;
+/// Header byte prefix for triangle index buffer streams (`0xe0 | version`).
+pub const INDEX_HEADER: u8 = 0xe0;
+/// Header byte prefix for index sequence streams (`0xd0 | version`).
+pub const SEQUENCE_HEADER: u8 = 0xd0;
+
+/// Maximum supported vertex buffer bitstream version.
+pub const MAX_DECODE_VERTEX_VERSION: u8 = 1;
+/// Maximum supported index buffer and index sequence bitstream version.
+pub const MAX_DECODE_INDEX_VERSION: u8 = 1;
+
 /// Codec decoding errors matching C return codes `-1`, `-2`, and `-3`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodecError {
@@ -20,6 +32,14 @@ pub enum CodecError {
     InvalidArguments = -4,
 }
 
+impl CodecError {
+    /// Returns the C-compatible negative error code (`-1`, `-2`, `-3`, `-4`).
+    #[inline]
+    pub const fn code(self) -> i32 {
+        self as i32
+    }
+}
+
 impl fmt::Display for CodecError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -30,6 +50,9 @@ impl fmt::Display for CodecError {
         }
     }
 }
+
+#[cfg(feature = "std")]
+impl std::error::Error for CodecError {}
 
 /// Format version for vertex and index encoders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
