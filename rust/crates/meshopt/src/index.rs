@@ -76,27 +76,53 @@ impl Index for u32 {
 /// Supported meshlet vertex reference types (`u16` and `u32`).
 pub trait MeshletVertex: sealed::Sealed + Copy + Default + 'static {
     const BYTE_SIZE: usize;
+
+    #[doc(hidden)]
+    fn from_u32(v: u32) -> Self;
 }
 
 impl MeshletVertex for u16 {
     const BYTE_SIZE: usize = 2;
+
+    #[inline]
+    fn from_u32(v: u32) -> Self {
+        v as u16
+    }
 }
 
 impl MeshletVertex for u32 {
     const BYTE_SIZE: usize = 4;
+
+    #[inline]
+    fn from_u32(v: u32) -> Self {
+        v
+    }
 }
 
 /// Supported meshlet triangle index types (`[u8; 3]` and `u32`).
 pub trait MeshletTriangle: sealed::Sealed + Copy + Default + 'static {
     const BYTE_SIZE: usize;
+
+    #[doc(hidden)]
+    fn from_packed_u32(v: u32) -> Self;
 }
 
 impl MeshletTriangle for [u8; 3] {
     const BYTE_SIZE: usize = 3;
+
+    #[inline]
+    fn from_packed_u32(v: u32) -> Self {
+        [v as u8, (v >> 8) as u8, (v >> 16) as u8]
+    }
 }
 
 impl MeshletTriangle for u32 {
     const BYTE_SIZE: usize = 4;
+
+    #[inline]
+    fn from_packed_u32(v: u32) -> Self {
+        v
+    }
 }
 
 /// Read-only view of an index buffer, zero-copy for `u32` or widened into scratch for `u16`.
