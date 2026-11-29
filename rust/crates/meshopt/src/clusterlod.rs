@@ -97,11 +97,7 @@ pub struct Node {
 }
 
 /// Builds a continuous LOD DAG, invoking `output` for each generated group.
-pub fn build<F>(
-    _config: Config,
-    _mesh: Mesh<'_>,
-    _output: F,
-) -> Result<(), Error>
+pub fn build<F>(_config: Config, _mesh: Mesh<'_>, _output: F) -> Result<(), Error>
 where
     F: FnMut(Group, &[Cluster<'_>]) -> i32,
 {

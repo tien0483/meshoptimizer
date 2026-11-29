@@ -185,17 +185,26 @@ fn test_compute_position_exponent() {
 
     let range_dgf_min = [0.4, 0.0, 0.0];
     let range_dgf_max = [65535.5625, 0.0, 0.0];
-    assert_eq!(validate_position_exponent(range_dgf_min, range_dgf_max, 0, 16), 1);
+    assert_eq!(
+        validate_position_exponent(range_dgf_min, range_dgf_max, 0, 16),
+        1
+    );
 
     let range_half_min = [-1.0, 0.0, 0.0];
     let range_half_max = [131069.0, 0.0, 0.0];
-    assert_eq!(validate_position_exponent(range_half_min, range_half_max, 0, 16), 2);
+    assert_eq!(
+        validate_position_exponent(range_half_min, range_half_max, 0, 16),
+        2
+    );
 
     let anchor_max = [8388607.0, 0.0, 0.0];
     assert_eq!(validate_position_exponent(anchor_max, anchor_max, 0, 16), 0);
 
     let anchor_over = [8388608.0, 0.0, 0.0];
-    assert_eq!(validate_position_exponent(anchor_over, anchor_over, 0, 16), 1);
+    assert_eq!(
+        validate_position_exponent(anchor_over, anchor_over, 0, 16),
+        1
+    );
 
     let anchor_min = [-8388608.0, 0.0, 0.0];
     assert_eq!(validate_position_exponent(anchor_min, anchor_min, 0, 16), 1);
@@ -217,7 +226,10 @@ fn test_compute_position_exponent() {
     assert_eq!(validate_position_exponent(range_min, bits21_max, 0, 21), 0);
 
     let anchor_half = [8388607.5, 0.0, 0.0];
-    assert_eq!(validate_position_exponent(anchor_half, anchor_half, 0, 16), 1);
+    assert_eq!(
+        validate_position_exponent(anchor_half, anchor_half, 0, 16),
+        1
+    );
 }
 
 #[test]
@@ -455,7 +467,10 @@ fn test_vertex_stream_and_views_validation() {
 
 #[test]
 fn test_hashing_and_open_addressed_table() {
-    assert_eq!(murmur2(&[1, 2, 3], 0), murmur2_bytes(&[1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0], 0));
+    assert_eq!(
+        murmur2(&[1, 2, 3], 0),
+        murmur2_bytes(&[1, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0], 0)
+    );
     assert_ne!(murmur2(&[1, 2, 3], 0), murmur2(&[1, 2, 4], 0));
     assert_ne!(murmur64b(b"meshopt", 0), murmur64b(b"meshopt", 1));
     assert_ne!(hash_teschner(1, 2, 3), hash_teschner(1, 2, 4));

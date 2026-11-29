@@ -12,7 +12,12 @@ pub struct VertexStream<'a> {
 
 impl<'a> VertexStream<'a> {
     /// Validates and constructs a `VertexStream`.
-    pub fn new(data: &'a [u8], size: usize, stride: usize, vertex_count: usize) -> Result<Self, Error> {
+    pub fn new(
+        data: &'a [u8],
+        size: usize,
+        stride: usize,
+        vertex_count: usize,
+    ) -> Result<Self, Error> {
         if size == 0 || size > 256 || stride < size {
             return Err(Error::InvalidInput("invalid vertex stream size or stride"));
         }
@@ -22,7 +27,9 @@ impl<'a> VertexStream<'a> {
                 .and_then(|v| v.checked_add(size))
                 .ok_or(Error::AllocationOverflow)?;
             if data.len() < required {
-                return Err(Error::InvalidInput("vertex stream buffer shorter than vertex_count"));
+                return Err(Error::InvalidInput(
+                    "vertex stream buffer shorter than vertex_count",
+                ));
             }
         }
         Ok(Self { data, size, stride })
@@ -48,7 +55,9 @@ impl<'a> PositionView<'a> {
     #[allow(clippy::manual_is_multiple_of)]
     pub fn from_bytes(bytes: &'a [u8], vertex_count: usize, stride: usize) -> Result<Self, Error> {
         if !(12..=256).contains(&stride) || stride % 4 != 0 {
-            return Err(Error::InvalidInput("position stride must be 12..=256 and multiple of 4"));
+            return Err(Error::InvalidInput(
+                "position stride must be 12..=256 and multiple of 4",
+            ));
         }
         if vertex_count > 0 {
             let required = (vertex_count - 1)

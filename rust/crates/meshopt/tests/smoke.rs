@@ -18,7 +18,12 @@ fn smoke_version_and_quant() {
 
 #[test]
 fn smoke_remap_and_gpu_pipeline() {
-    let positions = [[0.0f32, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 0.0]];
+    let positions = [
+        [0.0f32, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0],
+    ];
     let indices = [0u32, 1, 2, 3, 1, 2];
     let mut remap_table = [0u32; 4];
     let unique = remap::generate_vertex_remap(
@@ -40,7 +45,8 @@ fn smoke_remap_and_gpu_pipeline() {
     overdraw::optimize_overdraw(&mut overdraw_indices, &vcache_indices, pos_view, 1.05).unwrap();
 
     let mut fetch_remap = [0u32; 4];
-    let _ = vfetch::optimize_vertex_fetch_remap(&mut fetch_remap, &overdraw_indices, unique).unwrap();
+    let _ =
+        vfetch::optimize_vertex_fetch_remap(&mut fetch_remap, &overdraw_indices, unique).unwrap();
 }
 
 #[test]

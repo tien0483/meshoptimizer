@@ -42,7 +42,8 @@ pub struct ReleaseGuard<'a> {
 #[cfg(feature = "alloc")]
 impl<'a> Drop for ReleaseGuard<'a> {
     fn drop(&mut self) {
-        self.owner.release(self.frame_id, self.prev_offset, self.from_arena);
+        self.owner
+            .release(self.frame_id, self.prev_offset, self.from_arena);
     }
 }
 
@@ -206,7 +207,11 @@ impl ScratchRelease for VecScratch {
     fn release(&self, frame_id: usize, _prev_offset: usize, _from_arena: bool) {
         let popped = self.frames.borrow_mut().pop();
         if !is_unwinding() {
-            assert_eq!(popped, Some(frame_id), "VecScratch deallocation must be LIFO");
+            assert_eq!(
+                popped,
+                Some(frame_id),
+                "VecScratch deallocation must be LIFO"
+            );
         }
     }
 }
@@ -311,7 +316,9 @@ impl BumpScratch {
             let current_addr = base_addr.wrapping_add(inner.offset);
             let aligned_addr = align_up(current_addr, align)?;
             let start = inner.offset + (aligned_addr - current_addr);
-            let end = start.checked_add(byte_size).ok_or(Error::AllocationOverflow)?;
+            let end = start
+                .checked_add(byte_size)
+                .ok_or(Error::AllocationOverflow)?;
 
             if end <= inner.buffer.capacity() && len > 0 {
                 let new_offset = align_up(end, 16)?;
@@ -364,7 +371,11 @@ impl ScratchRelease for BumpScratch {
         let mut inner = self.inner.borrow_mut();
         let popped = inner.frames.pop();
         if !is_unwinding() {
-            assert_eq!(popped, Some(frame_id), "BumpScratch deallocation must be LIFO");
+            assert_eq!(
+                popped,
+                Some(frame_id),
+                "BumpScratch deallocation must be LIFO"
+            );
         }
         if from_arena {
             inner.offset = prev_offset;
@@ -405,7 +416,9 @@ impl<const MAX_BLOCKS: usize> AtomicBlockPool<MAX_BLOCKS> {
     /// Creates a new pool with `block_count <= 64` blocks of `block_size` bytes (16-byte aligned).
     pub fn new(block_count: usize, block_size: usize) -> Result<Self, Error> {
         if block_count > MAX_BLOCKS || block_count > 64 {
-            return Err(Error::InvalidInput("block_count exceeds pool capacity (max 64)"));
+            return Err(Error::InvalidInput(
+                "block_count exceeds pool capacity (max 64)",
+            ));
         }
         if block_count > 0 && block_size < 16 {
             return Err(Error::InvalidInput("block_size must be at least 16 bytes"));
@@ -433,7 +446,11 @@ impl<const MAX_BLOCKS: usize> AtomicBlockPool<MAX_BLOCKS> {
             blocks: core::sync::atomic::AtomicU64::new(all_blocks),
             _padding: [0; 120],
             data: core::cell::UnsafeCell::new(data),
-            block_count: if aligned_block_size == 0 { 0 } else { block_count },
+            block_count: if aligned_block_size == 0 {
+                0
+            } else {
+                block_count
+            },
             block_size: aligned_block_size,
             all_blocks,
             fallback_allocs: core::sync::atomic::AtomicUsize::new(0),
@@ -588,9 +605,7 @@ impl<'pool, const MAX_BLOCKS: usize> PoolScratch<'pool, MAX_BLOCKS> {
             }
         }
 
-        self.pool
-            .fallback_allocs
-            .fetch_add(1, Ordering::Relaxed);
+        self.pool.fallback_allocs.fetch_add(1, Ordering::Relaxed);
         local.frames.push(id);
         Ok(ScratchSlice::Guarded {
             storage: ScratchStorage::Owned(vec![T::default(); len]),
@@ -611,7 +626,11 @@ impl<'pool, const MAX_BLOCKS: usize> ScratchRelease for PoolScratch<'pool, MAX_B
         let mut local = self.local.borrow_mut();
         let popped = local.frames.pop();
         if !is_unwinding() {
-            assert_eq!(popped, Some(frame_id), "PoolScratch deallocation must be LIFO");
+            assert_eq!(
+                popped,
+                Some(frame_id),
+                "PoolScratch deallocation must be LIFO"
+            );
         }
         if from_arena {
             local.offset = prev_offset;

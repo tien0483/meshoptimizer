@@ -18,22 +18,38 @@ pub enum EncodeExpMode {
 }
 
 /// Decodes octahedral-encoded unit vectors in-place (`stride` 4 or 8).
-pub fn decode_filter_oct(_buffer: &mut [u8], _count: usize, _stride: usize) -> Result<(), CodecError> {
+pub fn decode_filter_oct(
+    _buffer: &mut [u8],
+    _count: usize,
+    _stride: usize,
+) -> Result<(), CodecError> {
     todo!("decode_filter_oct")
 }
 
 /// Decodes 3-component quaternion encoding in-place (`stride` 8).
-pub fn decode_filter_quat(_buffer: &mut [u8], _count: usize, _stride: usize) -> Result<(), CodecError> {
+pub fn decode_filter_quat(
+    _buffer: &mut [u8],
+    _count: usize,
+    _stride: usize,
+) -> Result<(), CodecError> {
     todo!("decode_filter_quat")
 }
 
 /// Decodes exponential floating-point encoding in-place (`stride % 4 == 0`).
-pub fn decode_filter_exp(_buffer: &mut [u8], _count: usize, _stride: usize) -> Result<(), CodecError> {
+pub fn decode_filter_exp(
+    _buffer: &mut [u8],
+    _count: usize,
+    _stride: usize,
+) -> Result<(), CodecError> {
     todo!("decode_filter_exp")
 }
 
 /// Decodes YCoCg (+A) color encoding in-place (`stride` 4 or 8).
-pub fn decode_filter_color(_buffer: &mut [u8], _count: usize, _stride: usize) -> Result<(), CodecError> {
+pub fn decode_filter_color(
+    _buffer: &mut [u8],
+    _count: usize,
+    _stride: usize,
+) -> Result<(), CodecError> {
     todo!("decode_filter_color")
 }
 
