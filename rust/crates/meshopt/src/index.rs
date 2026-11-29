@@ -109,11 +109,15 @@ pub enum IndexSlice<'a> {
 impl<'a> IndexSlice<'a> {
     /// Creates an `IndexSlice` from a typed index slice, using `scratch` only when `T = u16`.
     #[cfg(feature = "alloc")]
-    pub fn new<T: Index, S: Scratch>(
-        _slice: &'a [T],
-        _scratch: &'a mut S,
-    ) -> Result<Self, Error> {
-        todo!("IndexSlice::new")
+    pub fn new<T: Index, S: Scratch>(slice: &'a [T], scratch: &'a mut S) -> Result<Self, Error> {
+        if let Some(u32_slice) = T::as_u32_slice(slice) {
+            return Ok(Self::Borrowed(u32_slice));
+        }
+        let mut buf = scratch.alloc_slice::<u32>(slice.len())?;
+        for (dst, &src) in buf.as_mut_slice().iter_mut().zip(slice.iter()) {
+            *dst = src.to_u32();
+        }
+        Ok(Self::Owned(buf))
     }
 
     /// Returns the underlying `&[u32]` slice.
@@ -142,11 +146,26 @@ impl<'a, T: Index> IndexMutGuard<'a, T> {
     /// Creates a mutable guard for `target`, pre-populating scratch if `in_place` is true.
     #[cfg(feature = "alloc")]
     pub fn new<S: Scratch>(
-        _target: &'a mut [T],
-        _in_place: bool,
-        _scratch: &'a mut S,
+        target: &'a mut [T],
+        in_place: bool,
+        scratch: &'a mut S,
     ) -> Result<Self, Error> {
-        todo!("IndexMutGuard::new")
+        if T::IS_U32 {
+            // SAFETY: T::IS_U32 is true iff T == u32, so as_u32_slice_mut always returns Some.
+            return Ok(Self::Borrowed(
+                T::as_u32_slice_mut(target).expect("T::IS_U32 implies u32"),
+            ));
+        }
+        let mut buf = scratch.alloc_slice::<u32>(target.len())?;
+        if in_place {
+            for (dst, &src) in buf.as_mut_slice().iter_mut().zip(target.iter()) {
+                *dst = src.to_u32();
+            }
+        }
+        Ok(Self::Owned {
+            target,
+            scratch: buf,
+        })
     }
 
     /// Returns a mutable `&mut [u32]` slice.
