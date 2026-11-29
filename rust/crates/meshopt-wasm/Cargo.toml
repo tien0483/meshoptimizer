@@ -1,0 +1,12 @@
+[package]
+name = "meshopt-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "WASM bindings for meshopt"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+meshopt = { path = "../meshopt", default-features = false, features = ["alloc", "libm", "clusterlod", "experimental", "simd"] }

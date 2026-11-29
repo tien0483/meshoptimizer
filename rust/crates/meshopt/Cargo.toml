@@ -1,0 +1,23 @@
+[package]
+name = "meshopt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Mesh optimization library ported from meshoptimizer v1.3"
+
+[features]
+default = ["std", "alloc", "clusterlod", "experimental", "simd"]
+std = ["alloc"]
+alloc = []
+libm = ["dep:libm"]
+clusterlod = ["alloc"]
+experimental = []
+simd = []
+
+[dependencies]
+bitflags = "2"
+bytemuck = { version = "1", features = ["derive"] }
+libm = { version = "0.2", optional = true }
+
+[dev-dependencies]
+proptest = "1"

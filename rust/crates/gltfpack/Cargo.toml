@@ -1,0 +1,9 @@
+[package]
+name = "gltfpack"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "glTF/GLB optimization CLI tool"
+
+[dependencies]
+meshopt = { path = "../meshopt" }
